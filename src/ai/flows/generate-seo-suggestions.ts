@@ -42,7 +42,7 @@ const prompt = ai.definePrompt({
   *   Length targets
 
   *   Title: 45–60 characters.
-  *   Meta description: 140–160 characters.
+  *   Meta description: must be 145 minimum, maximum 160 characters.
   *   H1: ≤ 60 characters.
   *   Style constraints
 
@@ -50,6 +50,8 @@ const prompt = ai.definePrompt({
   *   Avoid abbreviations; use full words. Prefer “specifications” instead of “specs”.
   *   No clickbait, emojis, or ALL CAPS.
   *   Be accurate to the page intent; avoid brand stuffing or unsupported claims.
+  *   IMPORTANT: Always use keywords and terms from the actual page content. Do not invent facts or add information not present in the HTML.
+  *   Always fact-check against the provided content - only use factual information that exists in the page text.
   *   Diversity
 
   *   The 10 suggestions should be meaningfully distinct.

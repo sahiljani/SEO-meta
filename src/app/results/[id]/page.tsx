@@ -26,10 +26,7 @@ export default function ResultDetailPage({ params }: { params: Promise<{ id: str
         if (currentJob) {
           setJob(currentJob);
           
-          const allJobs = await getJobs();
-          const completedJobs = allJobs
-              .filter(j => j.status === 'completed' && j.completedAt)
-              .sort((a, b) => (a.completedAt!) - (b.completedAt!));
+          const completedJobs = await getJobs(100, 0, 'completed'); // Limit for navigation
           setAllCompletedJobs(completedJobs);
 
         }

@@ -2,7 +2,7 @@
 
 import { generateSeoSuggestions, type GenerateSeoSuggestionsOutput } from '@/ai/flows/generate-seo-suggestions';
 import type { ExtractedData, Job } from '@/types';
-import { getJobs, saveJob, getJob } from '@/app/db';
+import { getJobs, saveJob, getJob, deleteJob as safeDeleteJob, clearAllJobs as safeClearAllJobs, createBackup } from '@/app/db';
 
 type ScrapeResult = {
   extractedData?: ExtractedData;
@@ -151,19 +151,32 @@ export async function updateJob(job: Job): Promise<void> {
 }
 
 export async function deleteJob(jobId: string): Promise<void> {
-  const jobs = await getJobs();
-  const updatedJobs = jobs.filter(job => job.id !== jobId);
-  // This is a simplified example; in a real app, you'd have a more direct way to delete.
-  // For now, we'll overwrite the whole file.
-  const { writeFile } = await import('fs/promises');
-  const { resolve } = await import('path');
-  const dbPath = resolve(process.cwd(), 'src', 'data', 'db.json');
-  await writeFile(dbPath, JSON.stringify({ jobs: updatedJobs }, null, 2));
+  await safeDeleteJob(jobId);
 }
 
 export async function clearAllJobs(): Promise<void> {
-  const { writeFile } = await import('fs/promises');
-  const { resolve } = await import('path');
-  const dbPath = resolve(process.cwd(), 'src', 'data', 'db.json');
-  await writeFile(dbPath, JSON.stringify({ jobs: [] }, null, 2));
+  // Create backup before clearing all jobs
+  try {
+    await createBackup();
+  } catch (error) {
+    console.warn('Failed to create backup before clearing jobs:', error);
+  }
+  await safeClearAllJobs();
+}
+
+export async function regenerateJob(jobId: string): Promise<Job> {
+  const job = await getJob(jobId);
+  if (!job) {
+    throw new Error('Job not found');
+  }
+
+  const newJob: Job = {
+    id: crypto.randomUUID(),
+    url: job.url,
+    status: 'pending',
+    createdAt: Date.now(),
+  };
+
+  await saveJob(newJob);
+  return newJob;
 }

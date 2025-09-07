@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import type { Job, GenerateSeoSuggestionsOutput } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Copy, Check, ExternalLink } from 'lucide-react';
+import { Copy, Check, ExternalLink, RefreshCw } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Badge } from './ui/badge';
@@ -63,6 +63,8 @@ function SuggestionCard({ suggestion, index }: { suggestion: GenerateSeoSuggesti
 }
 
 export function ResultsView({ job }: { job: Job }) {
+  const [isPending, startTransition] = useTransition();
+
   if (!job.extractedData || !job.suggestions) {
     return null;
   }
@@ -70,16 +72,40 @@ export function ResultsView({ job }: { job: Job }) {
   const { extractedData, suggestions, url } = job;
   const { title, metaDescription, h1s, tagCounts, cleanedHtml } = extractedData;
 
+  const handleRegenerate = () => {
+    startTransition(async () => {
+      try {
+        const { regenerateJob } = await import('@/app/actions');
+        await regenerateJob(job.id);
+        window.location.href = '/';
+      } catch (error) {
+        console.error('Failed to regenerate:', error);
+      }
+    });
+  };
+
   return (
     <div className="space-y-8">
         <div className="mb-6">
-            <h1 className="font-headline text-3xl font-bold">SEO Results</h1>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all flex items-center gap-2">
-                {url} <ExternalLink className="h-4 w-4" />
-            </a>
-            <p className="text-muted-foreground mt-1">
-                Review AI-generated suggestions and current SEO tags.
-            </p>
+            <div className="flex justify-between items-start mb-4">
+                <div>
+                    <h1 className="font-headline text-3xl font-bold">SEO Results</h1>
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all flex items-center gap-2">
+                        {url} <ExternalLink className="h-4 w-4" />
+                    </a>
+                    <p className="text-muted-foreground mt-1">
+                        AI-generated SEO suggestions and current page analysis.
+                    </p>
+                </div>
+                <Button 
+                    onClick={handleRegenerate} 
+                    disabled={isPending} 
+                    className="flex items-center gap-2"
+                >
+                    <RefreshCw className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
+                    {isPending ? 'Regenerating...' : 'Regenerate'}
+                </Button>
+            </div>
         </div>
         
         <div className="flex flex-col gap-6">

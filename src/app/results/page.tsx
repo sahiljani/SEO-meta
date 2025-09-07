@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { Job } from '@/types';
 import { getJobs } from '@/app/db';
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye } from 'lucide-react';
 
-export default function ResultsPage() {
+function ResultsContent() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
@@ -22,10 +22,7 @@ export default function ResultsPage() {
     const loadJobs = async () => {
       setIsLoading(true);
       try {
-        const allJobs = await getJobs();
-        const completedJobs = allJobs
-          .filter(job => job.status === 'completed')
-          .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+        const completedJobs = await getJobs(50, 0, 'completed'); // Limit to 50 most recent
         setJobs(completedJobs);
       } catch (error) {
         console.error("Failed to load jobs", error);
@@ -116,5 +113,13 @@ export default function ResultsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function ResultsPage() {
+  return (
+    <Suspense fallback={<div className="flex flex-1 items-center justify-center">Loading...</div>}>
+      <ResultsContent />
+    </Suspense>
   );
 }
