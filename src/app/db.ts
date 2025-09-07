@@ -30,6 +30,12 @@ async function readDb(): Promise<DbContent> {
     const parsed = JSON.parse(data) as DbContent;
     debugLog('Successfully parsed JSON', { jobsCount: parsed.jobs?.length || 0 });
     
+    // Ensure the structure is correct
+    if (!parsed.jobs || !Array.isArray(parsed.jobs)) {
+      debugLog('Invalid or missing jobs array, initializing');
+      return { jobs: [] };
+    }
+    
     return parsed;
   } catch (error: any) {
     debugLog('Error reading database', { error: error.message, code: error.code });
